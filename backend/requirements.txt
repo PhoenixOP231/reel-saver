@@ -1,0 +1,4 @@
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+yt-dlp==2026.07.04  # IMPORTANT: Pinned version. Needs periodic bumping when Instagram changes extractors.
+pydantic>=2.7.0
