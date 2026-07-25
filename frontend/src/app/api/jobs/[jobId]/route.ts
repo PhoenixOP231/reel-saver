@@ -5,10 +5,11 @@ const API_KEY = process.env.API_KEY || '';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { jobId: string } }
+  context: { params: Promise<{ jobId: string }> }
 ) {
   try {
-    const res = await fetch(`${BACKEND_URL}/jobs/${params.jobId}`, {
+    const { jobId } = await context.params;
+    const res = await fetch(`${BACKEND_URL}/jobs/${jobId}`, {
       method: 'GET',
       headers: {
         'X-API-Key': API_KEY,
