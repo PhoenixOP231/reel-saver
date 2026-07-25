@@ -18,6 +18,8 @@ async def transcode_to_h264(job_id: str, input_file: str) -> str:
         "-profile:v", "high",
         "-level", "4.1",
         "-pix_fmt", "yuv420p",
+        "-preset", "fast",     # Faster encoding, lower memory footprint
+        "-threads", "1",       # Crucial: limit to 1 thread to prevent OOM on 512MB instances
         "-crf", "18",
         "-c:a", "copy",
         output_file
