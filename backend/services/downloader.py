@@ -1,4 +1,5 @@
 import os
+import shutil
 import asyncio
 import yt_dlp
 from core.config import TEMP_DIR, COOKIES_FILE
@@ -16,8 +17,13 @@ def _download_video_sync(job_id: str, url: str) -> str:
         'no_warnings': True,
     }
     
+    temp_cookies = None
     if COOKIES_FILE and os.path.exists(COOKIES_FILE):
-        ydl_opts['cookiefile'] = COOKIES_FILE
+        # yt-dlp tries to update the cookies file. If it's a read-only secret mount, it throws an error.
+        # Copy to a temporary writable location.
+        temp_cookies = os.path.join(TEMP_DIR, f"cookies_{job_id}.txt")
+        shutil.copy(COOKIES_FILE, temp_cookies)
+        ydl_opts['cookiefile'] = temp_cookies
         
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -34,6 +40,12 @@ def _download_video_sync(job_id: str, url: str) -> str:
     except Exception as e:
         print(f"[yt-dlp unexpected error] {str(e)}")
         raise JobProcessingError(f"Download failed with unexpected error: {str(e)}")
+    finally:
+        if temp_cookies and os.path.exists(temp_cookies):
+            try:
+                os.remove(temp_cookies)
+            except OSError:
+                pass
         
     if not os.path.exists(expected_file):
         raise JobProcessingError(f"Download succeeded but file not found at {expected_file}")
