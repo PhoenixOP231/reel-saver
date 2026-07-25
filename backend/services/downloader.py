@@ -1,48 +1,48 @@
 import os
 import asyncio
+import yt_dlp
 from core.config import TEMP_DIR, COOKIES_FILE
 from core.exceptions import JobProcessingError
+
+def _download_video_sync(job_id: str, url: str) -> str:
+    output_template = os.path.join(TEMP_DIR, f"{job_id}.%(ext)s")
+    expected_file = os.path.join(TEMP_DIR, f"{job_id}.mp4")
+    
+    ydl_opts = {
+        'format': 'bv*+ba/b',
+        'merge_output_format': 'mp4',
+        'outtmpl': output_template,
+        'quiet': True,
+        'no_warnings': True,
+    }
+    
+    if COOKIES_FILE and os.path.exists(COOKIES_FILE):
+        ydl_opts['cookiefile'] = COOKIES_FILE
+        
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.download([url])
+    except yt_dlp.utils.DownloadError as e:
+        error_msg = str(e)
+        print(f"[yt-dlp error] {error_msg}")
+        if "empty media response" in error_msg or "Private video" in error_msg or "not granting access" in error_msg or "Login required" in error_msg:
+            friendly_msg = "This reel is private, deleted, or requires a logged-in account to view."
+        else:
+            # Show a portion of the error so the user can debug IP blocks or other issues
+            friendly_msg = f"Failed to download the reel. Details: {error_msg}"
+        raise JobProcessingError(f"Download failed: {friendly_msg}")
+    except Exception as e:
+        print(f"[yt-dlp unexpected error] {str(e)}")
+        raise JobProcessingError(f"Download failed with unexpected error: {str(e)}")
+        
+    if not os.path.exists(expected_file):
+        raise JobProcessingError(f"Download succeeded but file not found at {expected_file}")
+        
+    return expected_file
 
 async def download_video(job_id: str, url: str) -> str:
     """
     Downloads the video using yt-dlp to the TEMP_DIR.
     Returns the absolute path to the downloaded .mp4 file.
     """
-    # Define output template format for yt-dlp
-    output_template = os.path.join(TEMP_DIR, f"{job_id}.%(ext)s")
-    
-    # Construct the yt-dlp command
-    cmd = [
-        "python", "-m", "yt_dlp",
-        "-f", "bv*+ba/b",
-        "--merge-output-format", "mp4",
-        "-o", output_template,
-        url
-    ]
-    
-    if COOKIES_FILE and os.path.exists(COOKIES_FILE):
-        cmd.extend(["--cookies", COOKIES_FILE])
-        
-    process = await asyncio.create_subprocess_exec(
-        *cmd,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE
-    )
-    
-    stdout, stderr = await process.communicate()
-    
-    if process.returncode != 0:
-        error_msg = stderr.decode('utf-8').strip()
-        # Parse common yt-dlp errors for a friendly message
-        if "empty media response" in error_msg or "Private video" in error_msg or "not granting access" in error_msg:
-            friendly_msg = "This reel is private, deleted, or requires a logged-in account to view."
-        else:
-            friendly_msg = "Failed to download the reel. It may be unavailable or deleted."
-        raise JobProcessingError(f"Download failed: {friendly_msg}")
-        
-    # The file should be saved as {job_id}.mp4 because of --merge-output-format mp4
-    expected_file = os.path.join(TEMP_DIR, f"{job_id}.mp4")
-    if not os.path.exists(expected_file):
-        raise JobProcessingError(f"Download succeeded but file not found at {expected_file}")
-        
-    return expected_file
+    return await asyncio.to_thread(_download_video_sync, job_id, url)
