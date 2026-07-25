@@ -33,7 +33,7 @@ export async function getJobStatus(jobId: string): Promise<JobResponse> {
   
   if (!res.ok) {
     const errorData = await res.json().catch(() => null);
-    throw new Error(errorData?.detail || "Failed to fetch job status");
+    throw new Error(errorData?.detail || `Failed to fetch job status (HTTP ${res.status}: ${res.statusText})`);
   }
 
   return res.json();
