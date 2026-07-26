@@ -9,8 +9,6 @@ interface PipelineStatusProps {
 const PIPELINE_STEPS = [
   { id: 'queued', label: 'Queued' },
   { id: 'downloading', label: 'Downloading Reel' },
-  { id: 'checking', label: 'Checking Codec' },
-  { id: 'transcoding', label: 'Transcoding (iOS Compatible)' },
   { id: 'done', label: 'Ready' }
 ];
 
