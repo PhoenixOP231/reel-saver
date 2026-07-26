@@ -10,7 +10,7 @@ def _download_video_sync(job_id: str, url: str) -> str:
     expected_file = os.path.join(TEMP_DIR, f"{job_id}.mp4")
     
     ydl_opts = {
-        'format': 'bv*+ba/b',
+        'format': 'bestvideo[vcodec^=avc1]+bestaudio/best[vcodec^=avc1]/bv*+ba/b',
         'merge_output_format': 'mp4',
         'outtmpl': output_template,
         'quiet': True,
