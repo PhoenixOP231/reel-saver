@@ -12,7 +12,7 @@ async def process_job_pipeline(job_id: str, url: str):
     try:
         # Step 1: Download
         jobs_db[job_id].status = "downloading"
-        file_path = await download_video(job_id, url)
+        file_path = await download_video(job_id, url, quality=jobs_db[job_id].quality)
         
         # Step 2: Done (transcoding completely skipped)
         jobs_db[job_id].status = "done"

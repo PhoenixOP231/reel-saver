@@ -46,7 +46,8 @@ async def create_job(request: CreateJobRequest, background_tasks: BackgroundTask
     jobs_db[job_id] = InternalJobInfo(
         job_id=job_id,
         status="queued",
-        url=request.url
+        url=request.url,
+        quality=request.quality
     )
     
     # Kick off background pipeline

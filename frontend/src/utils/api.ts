@@ -11,13 +11,13 @@ export interface JobResponse {
   download_url?: string;
 }
 
-export async function submitJob(url: string): Promise<JobResponse> {
+export async function submitJob(url: string, quality: "highest" | "lowest" = "highest"): Promise<JobResponse> {
   const res = await fetch(`${API_BASE_URL}/jobs`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, quality }),
   });
 
   if (!res.ok) {

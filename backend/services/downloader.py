@@ -5,12 +5,19 @@ import yt_dlp
 from core.config import TEMP_DIR, COOKIES_FILE
 from core.exceptions import JobProcessingError
 
-def _download_video_sync(job_id: str, url: str) -> str:
+def _download_video_sync(job_id: str, url: str, quality: str = "highest") -> str:
     output_template = os.path.join(TEMP_DIR, f"{job_id}.%(ext)s")
     expected_file = os.path.join(TEMP_DIR, f"{job_id}.mp4")
     
+    if quality == "lowest":
+        # Lowest available video and audio, still prioritizing mp4/m4a combinations if possible, else worst
+        format_selector = 'worstvideo[vcodec^=avc1]+worstaudio/worst[vcodec^=avc1]/wv*+wa/w'
+    else:
+        # Highest available video and audio
+        format_selector = 'bestvideo[vcodec^=avc1]+bestaudio/best[vcodec^=avc1]/bv*+ba/b'
+    
     ydl_opts = {
-        'format': 'bestvideo[vcodec^=avc1]+bestaudio/best[vcodec^=avc1]/bv*+ba/b',
+        'format': format_selector,
         'merge_output_format': 'mp4',
         'outtmpl': output_template,
         'quiet': True,
@@ -52,9 +59,9 @@ def _download_video_sync(job_id: str, url: str) -> str:
         
     return expected_file
 
-async def download_video(job_id: str, url: str) -> str:
+async def download_video(job_id: str, url: str, quality: str = "highest") -> str:
     """
     Downloads the video using yt-dlp to the TEMP_DIR.
     Returns the absolute path to the downloaded .mp4 file.
     """
-    return await asyncio.to_thread(_download_video_sync, job_id, url)
+    return await asyncio.to_thread(_download_video_sync, job_id, url, quality)

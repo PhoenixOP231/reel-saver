@@ -8,6 +8,7 @@ import PipelineStatus from "../components/PipelineStatus";
 
 export default function Home() {
   const [url, setUrl] = useState("");
+  const [quality, setQuality] = useState<"highest" | "lowest">("highest");
   const [submitError, setSubmitError] = useState<string | null>(null);
   
   const { job, isPolling, error: pollError, startPolling, setJob, setError } = useJobPoller();
@@ -24,7 +25,7 @@ export default function Home() {
     }
 
     try {
-      const newJob = await submitJob(url);
+      const newJob = await submitJob(url, quality);
       setJob(newJob);
       startPolling(newJob.job_id);
     } catch (err) {
@@ -55,6 +56,20 @@ export default function Home() {
               disabled={isPolling}
               required
             />
+          </div>
+
+          <div className={styles.inputGroup}>
+            <label htmlFor="quality" className={styles.label}>Video Quality</label>
+            <select
+              id="quality"
+              className={styles.select}
+              value={quality}
+              onChange={(e) => setQuality(e.target.value as "highest" | "lowest")}
+              disabled={isPolling}
+            >
+              <option value="highest">Highest Quality (Native)</option>
+              <option value="lowest">Lowest Quality (Save Data)</option>
+            </select>
           </div>
           
           <button 

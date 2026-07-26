@@ -10,6 +10,7 @@ JobStatus = Literal["queued", "downloading", "checking", "transcoding", "done", 
 
 class CreateJobRequest(BaseModel):
     url: str
+    quality: Literal["highest", "lowest"] = "highest"
 
     @field_validator('url')
     @classmethod
@@ -31,6 +32,7 @@ class InternalJobInfo(BaseModel):
     job_id: str
     status: JobStatus
     url: str
+    quality: Literal["highest", "lowest"] = "highest"
     file_path: Optional[str] = None
     error_message: Optional[str] = None
     download_token: Optional[str] = None

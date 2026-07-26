@@ -119,3 +119,45 @@
   font-size: 0.9rem;
   margin-top: 0.5rem;
 }
+
+.select {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-glass);
+  border-radius: 0.75rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  outline: none;
+  transition: all 0.3s ease;
+  appearance: none;
+  cursor: pointer;
+}
+
+.select:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+}
+
+.select option {
+  background-color: var(--background-base);
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .main {
+    padding: 1rem;
+  }
+  
+  .title {
+    font-size: 2.5rem;
+  }
+  
+  .formContainer {
+    padding: 1.5rem;
+  }
+  
+  .subtitle {
+    font-size: 1rem;
+  }
+}
