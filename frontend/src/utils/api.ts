@@ -2,16 +2,19 @@
 export const API_BASE_URL = "/api";
 
 export type JobStatus = "queued" | "downloading" | "checking" | "transcoding" | "done" | "failed";
+export type QualityTier = "highest" | "medium" | "lowest";
+export type ConversionMode = "native" | "remuxed" | "transcoded";
 
 export interface JobResponse {
   job_id: string;
   status: JobStatus;
   url: string;
-  error_message?: string;
-  download_url?: string;
+  error_message?: string | null;
+  download_url?: string | null;
+  conversion_mode?: ConversionMode | null;
 }
 
-export async function submitJob(url: string, quality: "highest" | "lowest" = "highest"): Promise<JobResponse> {
+export async function submitJob(url: string, quality: QualityTier = "highest"): Promise<JobResponse> {
   const res = await fetch(`${API_BASE_URL}/jobs`, {
     method: "POST",
     headers: {

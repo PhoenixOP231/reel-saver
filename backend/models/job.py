@@ -7,16 +7,22 @@ jobs_db = {}
 
 # Status Literal for strict typing
 JobStatus = Literal["queued", "downloading", "checking", "transcoding", "done", "failed"]
+QualityTier = Literal["highest", "medium", "lowest"]
+ConversionMode = Literal["native", "remuxed", "transcoded"]
+
+_INSTAGRAM_URL_RE = re.compile(
+    r"^https?://(?:www\.)?instagram\.com(?:/(?!share/)[^/?#]+)?/(?:p|tv|reels?(?!/audio/))/[^/?#&]+"
+)
 
 class CreateJobRequest(BaseModel):
     url: str
-    quality: Literal["highest", "lowest"] = "highest"
+    quality: QualityTier = "highest"
 
     @field_validator('url')
     @classmethod
     def check_instagram_url(cls, v: str) -> str:
-        # Accept URLs starting with https://instagram.com/reel(s)/ or https://www.instagram.com/reel(s)/
-        if not re.match(r"^https:\/\/(www\.)?instagram\.com\/(reel|reels)\/.*", v):
+        v = v.strip()
+        if not _INSTAGRAM_URL_RE.match(v):
             raise ValueError("URL must be a valid Instagram reel link (e.g., https://www.instagram.com/reel/...)")
         return v
 
@@ -26,13 +32,15 @@ class JobStatusResponse(BaseModel):
     url: str
     error_message: Optional[str] = None
     download_url: Optional[str] = None
+    conversion_mode: Optional[ConversionMode] = None
 
 class InternalJobInfo(BaseModel):
     """Internal model for storing job data in jobs_db"""
     job_id: str
     status: JobStatus
     url: str
-    quality: Literal["highest", "lowest"] = "highest"
+    quality: QualityTier = "highest"
+    conversion_mode: Optional[ConversionMode] = None
     file_path: Optional[str] = None
     error_message: Optional[str] = None
     download_token: Optional[str] = None

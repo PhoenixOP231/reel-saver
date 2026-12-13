@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import styles from "./page.module.css";
-import { submitJob } from "../utils/api";
+import { submitJob, QualityTier } from "../utils/api";
 import { useJobPoller } from "../hooks/useJobPoller";
 import PipelineStatus from "../components/PipelineStatus";
 
 export default function Home() {
   const [url, setUrl] = useState("");
-  const [quality, setQuality] = useState<"highest" | "lowest">("highest");
+  const [quality, setQuality] = useState<QualityTier>("highest");
   const [submitError, setSubmitError] = useState<string | null>(null);
   
   const { job, isPolling, error: pollError, startPolling, setJob, setError } = useJobPoller();
@@ -19,13 +19,14 @@ export default function Home() {
     setError(null);
     setJob(null);
 
-    if (!url) {
+    const trimmedUrl = url.trim();
+    if (!trimmedUrl) {
       setSubmitError("Please enter an Instagram Reel URL.");
       return;
     }
 
     try {
-      const newJob = await submitJob(url, quality);
+      const newJob = await submitJob(trimmedUrl, quality);
       setJob(newJob);
       startPolling(newJob.job_id);
     } catch (err) {
@@ -38,7 +39,7 @@ export default function Home() {
       <div className={styles.hero}>
         <h1 className={styles.title}>Reel Saver</h1>
         <p className={styles.subtitle}>
-          Download high-quality Instagram Reels, transcoded perfectly for iOS.
+          Download Instagram Reels converted to iPhone-compatible H.264 MP4.
         </p>
       </div>
 
@@ -64,11 +65,12 @@ export default function Home() {
               id="quality"
               className={styles.select}
               value={quality}
-              onChange={(e) => setQuality(e.target.value as "highest" | "lowest")}
+              onChange={(e) => setQuality(e.target.value as QualityTier)}
               disabled={isPolling}
             >
-              <option value="highest">Highest Quality (Native)</option>
-              <option value="lowest">Lowest Quality (Save Data)</option>
+              <option value="highest">Highest Quality (Best Resolution · iPhone H.264)</option>
+              <option value="medium">Balanced Quality (720p · Fastest iPhone MP4)</option>
+              <option value="lowest">Lowest Quality (Save Data · iPhone H.264)</option>
             </select>
           </div>
           
@@ -77,7 +79,7 @@ export default function Home() {
             className={styles.button}
             disabled={isPolling}
           >
-            {isPolling ? "Processing..." : "Download Reel"}
+            {isPolling ? "Converting for iPhone..." : "Convert & Download"}
           </button>
 
           {submitError && <div className={styles.error}>{submitError}</div>}

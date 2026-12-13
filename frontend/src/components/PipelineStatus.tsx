@@ -9,8 +9,34 @@ interface PipelineStatusProps {
 const PIPELINE_STEPS = [
   { id: 'queued', label: 'Queued' },
   { id: 'downloading', label: 'Downloading Reel' },
-  { id: 'done', label: 'Ready' }
-];
+  { id: 'checking', label: 'Checking iPhone Compatibility' },
+  { id: 'transcoding', label: 'Converting for iPhone (H.264)' },
+  { id: 'done', label: 'Ready for iPhone' }
+] as const;
+
+const CONVERSION_BADGE: Record<string, string> = {
+  transcoded: 'Converted to iPhone H.264 + AAC MP4',
+  remuxed: 'Optimized MP4 headers for iPhone (H.264 + AAC)',
+  native: 'Native iPhone-compatible H.264 + AAC MP4',
+};
+
+function StepIcon({ isCompleted, isActive }: { isCompleted: boolean; isActive: boolean }) {
+  if (isCompleted) {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    );
+  }
+  if (isActive) {
+    return (
+      <svg className={styles.spinner} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+      </svg>
+    );
+  }
+  return null;
+}
 
 export default function PipelineStatus({ job }: PipelineStatusProps) {
   if (!job) return null;
@@ -25,7 +51,6 @@ export default function PipelineStatus({ job }: PipelineStatusProps) {
     );
   }
 
-  // Find the index of the current status
   const currentIndex = PIPELINE_STEPS.findIndex(s => s.id === job.status);
 
   return (
@@ -36,7 +61,16 @@ export default function PipelineStatus({ job }: PipelineStatusProps) {
         {PIPELINE_STEPS.map((step, index) => {
           const isCompleted = currentIndex > index || job.status === 'done';
           const isActive = currentIndex === index && job.status !== 'done';
-          
+
+          let label: string = step.label;
+          if (step.id === 'transcoding' && job.status === 'done') {
+            if (job.conversion_mode === 'native') {
+              label = 'Already iPhone-Ready (No Re-encode Needed)';
+            } else if (job.conversion_mode === 'remuxed') {
+              label = 'Optimized MP4 Container for iPhone';
+            }
+          }
+
           let stateClass = styles.pending;
           if (isActive) stateClass = styles.active;
           if (isCompleted) stateClass = styles.completed;
@@ -44,22 +78,30 @@ export default function PipelineStatus({ job }: PipelineStatusProps) {
           return (
             <div key={step.id} className={`${styles.step} ${stateClass}`}>
               <div className={`${styles.icon} ${stateClass}`}>
-                {isCompleted ? '✓' : isActive ? '...' : ''}
+                <StepIcon isCompleted={isCompleted} isActive={isActive} />
               </div>
-              <span className={styles.label}>{step.label}</span>
+              <span className={styles.label}>{label}</span>
             </div>
           );
         })}
       </div>
 
       {job.status === 'done' && job.download_url && (
-        <a 
-          href={getDownloadUrl(job.download_url)} 
-          className={styles.downloadButton}
-          download
-        >
-          Download Reel
-        </a>
+        <div className={styles.downloadSection}>
+          {job.conversion_mode && CONVERSION_BADGE[job.conversion_mode] && (
+            <p className={styles.codecNote}>{CONVERSION_BADGE[job.conversion_mode]}</p>
+          )}
+          <a 
+            href={getDownloadUrl(job.download_url)} 
+            className={styles.downloadButton}
+            download
+          >
+            Download iPhone MP4
+          </a>
+          <p className={styles.iosTip}>
+            On iPhone Safari: tap Download, open Safari Downloads, then tap Share &rarr; Save Video to save to Photos.
+          </p>
+        </div>
       )}
     </div>
   );

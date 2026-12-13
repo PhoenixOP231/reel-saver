@@ -1,3 +1,4 @@
+import os
 import uuid
 import asyncio
 from contextlib import asynccontextmanager
@@ -5,7 +6,6 @@ from fastapi import FastAPI, BackgroundTasks, HTTPException, Depends, Security
 from fastapi.security.api_key import APIKeyHeader
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import ValidationError
 
 from models.job import jobs_db, InternalJobInfo, CreateJobRequest, JobStatusResponse
 from services.pipeline import process_job_pipeline
@@ -69,7 +69,8 @@ async def get_job_status(job_id: str):
         job_id=job.job_id,
         status=job.status,
         url=job.url,
-        error_message=job.error_message
+        error_message=job.error_message,
+        conversion_mode=job.conversion_mode,
     )
     
     if job.status == "done" and job.download_token:
@@ -79,7 +80,7 @@ async def get_job_status(job_id: str):
         
     return response
 
-@app.get("/jobs/{job_id}/download")
+@app.api_route("/jobs/{job_id}/download", methods=["GET", "HEAD"])
 async def download_job_file(job_id: str, token: str = None):
     if job_id not in jobs_db:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -90,6 +91,9 @@ async def download_job_file(job_id: str, token: str = None):
         
     if not token or token != job.download_token:
         raise HTTPException(status_code=401, detail="Invalid or missing download token")
+
+    if not os.path.exists(job.file_path):
+        raise HTTPException(status_code=410, detail="Download expired; please process the reel again.")
         
     return FileResponse(
         path=job.file_path,

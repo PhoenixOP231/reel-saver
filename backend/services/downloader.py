@@ -1,21 +1,36 @@
 import os
+import gc
 import shutil
 import asyncio
 import yt_dlp
 from core.config import TEMP_DIR, COOKIES_FILE
 from core.exceptions import JobProcessingError
 
+QUALITY_FORMAT_SELECTORS = {
+    "lowest": "worstvideo[height>0][vcodec^=avc1]+worstaudio/worst[height>0][vcodec^=avc1]/worstvideo[height>0]+worstaudio/wv*+wa/w",
+    "medium": "bestvideo[height<=720][vcodec^=avc1]+bestaudio/best[height<=720][vcodec^=avc1]/1/2/3/bv*[height<=720]+ba/b",
+    "highest": "bestvideo[vcodec^=avc1]+bestaudio/best[vcodec^=avc1]/bv*+ba/b",
+}
+
+
+def _find_downloaded_file(job_id: str, expected_file: str) -> str | None:
+    if os.path.exists(expected_file):
+        return expected_file
+    prefix = f"{job_id}."
+    for entry in os.listdir(TEMP_DIR):
+        if entry.startswith(prefix) and not entry.endswith((".part", ".ytdl")):
+            candidate = os.path.join(TEMP_DIR, entry)
+            if os.path.isfile(candidate):
+                return candidate
+    return None
+
+
 def _download_video_sync(job_id: str, url: str, quality: str = "highest") -> str:
     output_template = os.path.join(TEMP_DIR, f"{job_id}.%(ext)s")
     expected_file = os.path.join(TEMP_DIR, f"{job_id}.mp4")
-    
-    if quality == "lowest":
-        # Lowest available video and audio, still prioritizing mp4/m4a combinations if possible, else worst
-        format_selector = 'worstvideo[vcodec^=avc1]+worstaudio/worst[vcodec^=avc1]/wv*+wa/w'
-    else:
-        # Highest available video and audio
-        format_selector = 'bestvideo[vcodec^=avc1]+bestaudio/best[vcodec^=avc1]/bv*+ba/b'
-    
+
+    format_selector = QUALITY_FORMAT_SELECTORS.get(quality, QUALITY_FORMAT_SELECTORS["highest"])
+
     ydl_opts = {
         'format': format_selector,
         'merge_output_format': 'mp4',
@@ -53,11 +68,13 @@ def _download_video_sync(job_id: str, url: str, quality: str = "highest") -> str
                 os.remove(temp_cookies)
             except OSError:
                 pass
-        
-    if not os.path.exists(expected_file):
+        gc.collect()
+
+    downloaded = _find_downloaded_file(job_id, expected_file)
+    if not downloaded:
         raise JobProcessingError(f"Download succeeded but file not found at {expected_file}")
-        
-    return expected_file
+
+    return downloaded
 
 async def download_video(job_id: str, url: str, quality: str = "highest") -> str:
     """

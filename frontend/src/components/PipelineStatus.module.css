@@ -106,28 +106,61 @@
   text-decoration: line-through;
 }
 
+.downloadSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.codecNote {
+  text-align: center;
+  font-size: 0.85rem;
+  color: #86efac;
+  font-weight: 500;
+}
+
 .downloadButton {
-  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
   padding: 1rem;
   border-radius: 0.75rem;
   border: none;
-  background: var(--accent-gradient);
-  color: white;
+  background: linear-gradient(135deg, #6d28d9, #a21caf);
+  color: #ffffff;
   font-weight: 600;
   font-size: 1.05rem;
   cursor: pointer;
   text-align: center;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+  transition: all 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 4px 15px rgba(109, 40, 217, 0.4);
 }
 
 .downloadButton:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+  box-shadow: 0 6px 20px rgba(109, 40, 217, 0.6);
 }
 
 .downloadButton:active {
   transform: translateY(0);
+}
+
+.iosTip {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .error {

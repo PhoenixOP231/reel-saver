@@ -22,10 +22,8 @@
 .title {
   font-size: 3.5rem;
   font-weight: 800;
-  letter-spacing: -0.05em;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
   margin-bottom: 1rem;
 }
 
@@ -85,10 +83,11 @@
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .button {
+  min-height: 48px;
   padding: 1rem;
   border-radius: 0.75rem;
   border: none;
@@ -97,7 +96,7 @@
   font-weight: 700;
   font-size: 1.05rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .button:hover:not(:disabled) {
@@ -122,14 +121,18 @@
 
 .select {
   width: 100%;
-  padding: 1rem 1.25rem;
-  background: rgba(0, 0, 0, 0.2);
+  min-height: 48px;
+  padding: 1rem 2.75rem 1rem 1.25rem;
+  background-color: rgba(0, 0, 0, 0.2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
   border: 1px solid var(--border-glass);
   border-radius: 0.75rem;
   color: var(--text-primary);
   font-size: 1rem;
   outline: none;
-  transition: all 0.3s ease;
+  transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   appearance: none;
   cursor: pointer;
 }
