@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { getJobStatus, JobResponse } from "../utils/api";
+import { ApiError, getJobStatus, JobResponse } from "../utils/api";
 
 const MAX_TRANSIENT_POLL_ERRORS = 4;
 
@@ -43,6 +43,11 @@ export function useJobPoller() {
         timer = setTimeout(runPoll, 2000);
       } catch (err) {
         if (cancelled) return;
+        if (err instanceof ApiError && err.status === 404) {
+          setPollingJobId(null);
+          setError("Processing session expired on server (server restarted). Please try again or choose Balanced Quality (720p).");
+          return;
+        }
         failureCount += 1;
         if (failureCount <= MAX_TRANSIENT_POLL_ERRORS) {
           timer = setTimeout(runPoll, 3000);

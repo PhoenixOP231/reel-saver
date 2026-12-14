@@ -31,17 +31,29 @@ async def process_job_pipeline(job_id: str, url: str):
             jobs_db[job_id].conversion_mode = "native"
         else:
             jobs_db[job_id].status = "transcoding"
+            jobs_db[job_id].progress = 0
+
+            def update_progress(pct: int):
+                if job_id in jobs_db:
+                    jobs_db[job_id].progress = pct
+
             file_path = await transcode_for_ios(
                 job_id,
                 file_path,
                 video_ios_ok=compat["video_ios_ok"],
                 audio_ios_ok=compat["audio_ios_ok"],
+                width=compat["width"],
+                height=compat["height"],
+                fps=compat["fps"],
+                duration=compat["duration"],
+                on_progress=update_progress,
             )
             jobs_db[job_id].conversion_mode = (
                 "remuxed" if (compat["video_ios_ok"] and compat["audio_ios_ok"]) else "transcoded"
             )
 
         # Step 4: Done
+        jobs_db[job_id].progress = 100
         jobs_db[job_id].status = "done"
         jobs_db[job_id].file_path = file_path
         jobs_db[job_id].download_token = secrets.token_urlsafe(32)

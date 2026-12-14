@@ -3,8 +3,8 @@ import os
 # Define temporary storage directory
 TEMP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "temp")
 
-# Max age for files (in seconds) before they are deleted (e.g. 1 hour)
-MAX_FILE_AGE_SECONDS = 3600
+# Max age for files (in seconds) before they are deleted (20 minutes)
+MAX_FILE_AGE_SECONDS = 1200
 
 # Optional path for yt-dlp cookies to support authenticated downloads
 COOKIES_FILE = os.getenv("COOKIES_FILE", None)

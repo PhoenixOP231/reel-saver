@@ -1,4 +1,5 @@
 import os
+import time
 import uuid
 import asyncio
 from contextlib import asynccontextmanager
@@ -47,7 +48,8 @@ async def create_job(request: CreateJobRequest, background_tasks: BackgroundTask
         job_id=job_id,
         status="queued",
         url=request.url,
-        quality=request.quality
+        quality=request.quality,
+        created_at=time.time(),
     )
     
     # Kick off background pipeline
@@ -71,6 +73,7 @@ async def get_job_status(job_id: str):
         url=job.url,
         error_message=job.error_message,
         conversion_mode=job.conversion_mode,
+        progress=job.progress,
     )
     
     if job.status == "done" and job.download_token:

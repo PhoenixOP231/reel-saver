@@ -33,6 +33,7 @@ class JobStatusResponse(BaseModel):
     error_message: Optional[str] = None
     download_url: Optional[str] = None
     conversion_mode: Optional[ConversionMode] = None
+    progress: Optional[int] = None
 
 class InternalJobInfo(BaseModel):
     """Internal model for storing job data in jobs_db"""
@@ -41,6 +42,8 @@ class InternalJobInfo(BaseModel):
     url: str
     quality: QualityTier = "highest"
     conversion_mode: Optional[ConversionMode] = None
+    progress: Optional[int] = None
+    created_at: float = 0.0
     file_path: Optional[str] = None
     error_message: Optional[str] = None
     download_token: Optional[str] = None

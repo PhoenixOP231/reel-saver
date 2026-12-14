@@ -11,7 +11,7 @@ export default function Home() {
   const [quality, setQuality] = useState<QualityTier>("highest");
   const [submitError, setSubmitError] = useState<string | null>(null);
   
-  const { job, isPolling, error: pollError, startPolling, setJob, setError } = useJobPoller();
+  const { job, isPolling, error: pollError, startPolling, stopPolling, setJob, setError } = useJobPoller();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,8 +68,8 @@ export default function Home() {
               onChange={(e) => setQuality(e.target.value as QualityTier)}
               disabled={isPolling}
             >
-              <option value="highest">Highest Quality (Best Resolution · iPhone H.264)</option>
-              <option value="medium">Balanced Quality (720p · Fastest iPhone MP4)</option>
+              <option value="highest">Highest Quality (1080p · Converts if needed)</option>
+              <option value="medium">Balanced Quality (720p · Fast Native iPhone MP4)</option>
               <option value="lowest">Lowest Quality (Save Data · iPhone H.264)</option>
             </select>
           </div>
@@ -87,7 +87,7 @@ export default function Home() {
         </form>
       </div>
 
-      <PipelineStatus job={job} />
+      <PipelineStatus job={job} isPolling={isPolling} onCancel={stopPolling} />
     </main>
   );
 }

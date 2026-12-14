@@ -12,6 +12,15 @@ export interface JobResponse {
   error_message?: string | null;
   download_url?: string | null;
   conversion_mode?: ConversionMode | null;
+  progress?: number | null;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
 export async function submitJob(url: string, quality: QualityTier = "highest"): Promise<JobResponse> {
@@ -25,7 +34,7 @@ export async function submitJob(url: string, quality: QualityTier = "highest"): 
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => null);
-    throw new Error(errorData?.detail || "Failed to submit job");
+    throw new ApiError(errorData?.detail || "Failed to submit job", res.status);
   }
 
   return res.json();
@@ -36,7 +45,10 @@ export async function getJobStatus(jobId: string): Promise<JobResponse> {
   
   if (!res.ok) {
     const errorData = await res.json().catch(() => null);
-    throw new Error(errorData?.detail || `Failed to fetch job status (HTTP ${res.status}: ${res.statusText})`);
+    throw new ApiError(
+      errorData?.detail || `Failed to fetch job status (HTTP ${res.status}: ${res.statusText})`,
+      res.status
+    );
   }
 
   return res.json();

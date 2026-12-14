@@ -37,15 +37,28 @@ def _has_faststart(file_path: str) -> bool:
         return False
 
 
+def _parse_fps(stream: dict) -> float:
+    for key in ("avg_frame_rate", "r_frame_rate"):
+        raw = stream.get(key) or ""
+        if "/" in raw:
+            num, den = raw.split("/", 1)
+            try:
+                n, d = float(num), float(den)
+                if d > 0 and n > 0:
+                    return n / d
+            except ValueError:
+                pass
+    return 0.0
+
+
 async def inspect_media_compatibility(file_path: str) -> dict:
     """
-    Inspects video/audio codecs and container layout via ffprobe.
-    Returns compatibility flags required for native iPhone playback and Photos saving.
+    Inspects video/audio codecs, resolution, fps, duration, and MP4 faststart via ffprobe.
     """
     cmd = [
         "ffprobe",
         "-v", "error",
-        "-show_entries", "stream=codec_type,codec_name,profile,pix_fmt,codec_tag_string",
+        "-show_entries", "format=duration:stream=codec_type,codec_name,profile,pix_fmt,codec_tag_string,width,height,avg_frame_rate,r_frame_rate",
         "-of", "json",
         file_path,
     ]
@@ -62,8 +75,10 @@ async def inspect_media_compatibility(file_path: str) -> dict:
         raise JobProcessingError(f"ffprobe failed: {error_msg}")
 
     try:
-        streams = json.loads(stdout.decode("utf-8")).get("streams", [])
-    except json.JSONDecodeError as exc:
+        parsed = json.loads(stdout.decode("utf-8"))
+        streams = parsed.get("streams", [])
+        duration = float((parsed.get("format") or {}).get("duration") or 0.0)
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
         raise JobProcessingError(f"Invalid ffprobe output: {exc}") from exc
 
     video_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
@@ -76,6 +91,9 @@ async def inspect_media_compatibility(file_path: str) -> dict:
     v_profile = video_stream.get("profile") or ""
     v_pix_fmt = (video_stream.get("pix_fmt") or "").lower()
     v_tag = (video_stream.get("codec_tag_string") or "").lower()
+    width = int(video_stream.get("width") or 0)
+    height = int(video_stream.get("height") or 0)
+    fps = _parse_fps(video_stream)
 
     video_ios_ok = (
         v_codec == "h264"
@@ -97,4 +115,8 @@ async def inspect_media_compatibility(file_path: str) -> dict:
         "faststart_ok": faststart_ok,
         "video_codec": v_codec,
         "audio_codec": a_codec,
+        "width": width,
+        "height": height,
+        "fps": fps,
+        "duration": duration,
     }

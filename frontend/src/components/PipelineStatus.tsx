@@ -4,6 +4,8 @@ import { JobResponse, getDownloadUrl } from '../utils/api';
 
 interface PipelineStatusProps {
   job: JobResponse | null;
+  isPolling?: boolean;
+  onCancel?: () => void;
 }
 
 const PIPELINE_STEPS = [
@@ -38,7 +40,7 @@ function StepIcon({ isCompleted, isActive }: { isCompleted: boolean; isActive: b
   return null;
 }
 
-export default function PipelineStatus({ job }: PipelineStatusProps) {
+export default function PipelineStatus({ job, isPolling = false, onCancel }: PipelineStatusProps) {
   if (!job) return null;
 
   if (job.status === 'failed') {
@@ -52,6 +54,7 @@ export default function PipelineStatus({ job }: PipelineStatusProps) {
   }
 
   const currentIndex = PIPELINE_STEPS.findIndex(s => s.id === job.status);
+  const pct = typeof job.progress === 'number' ? Math.min(100, Math.max(0, job.progress)) : null;
 
   return (
     <div className={styles.container}>
@@ -63,7 +66,9 @@ export default function PipelineStatus({ job }: PipelineStatusProps) {
           const isActive = currentIndex === index && job.status !== 'done';
 
           let label: string = step.label;
-          if (step.id === 'transcoding' && job.status === 'done') {
+          if (step.id === 'transcoding' && isActive && pct !== null) {
+            label = `Converting for iPhone (H.264) — ${pct}%`;
+          } else if (step.id === 'transcoding' && job.status === 'done') {
             if (job.conversion_mode === 'native') {
               label = 'Already iPhone-Ready (No Re-encode Needed)';
             } else if (job.conversion_mode === 'remuxed') {
@@ -80,11 +85,24 @@ export default function PipelineStatus({ job }: PipelineStatusProps) {
               <div className={`${styles.icon} ${stateClass}`}>
                 <StepIcon isCompleted={isCompleted} isActive={isActive} />
               </div>
-              <span className={styles.label}>{label}</span>
+              <div className={styles.stepBody}>
+                <span className={styles.label}>{label}</span>
+                {step.id === 'transcoding' && isActive && pct !== null && (
+                  <div className={styles.progressTrack} aria-hidden="true">
+                    <div className={styles.progressFill} style={{ width: `${pct}%` }} />
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}
       </div>
+
+      {isPolling && onCancel && (
+        <button type="button" className={styles.cancelButton} onClick={onCancel}>
+          Cancel &amp; Switch Quality
+        </button>
+      )}
 
       {job.status === 'done' && job.download_url && (
         <div className={styles.downloadSection}>
