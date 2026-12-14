@@ -9,19 +9,19 @@ from core.exceptions import JobProcessingError
 # Serialize ffmpeg jobs to keep peak memory well within Render's 512MB container limit.
 _transcode_semaphore = asyncio.Semaphore(1)
 
-STALL_TIMEOUT_SECONDS = 90
-TOTAL_TIMEOUT_SECONDS = 300
+STALL_TIMEOUT_SECONDS = 120
+TOTAL_TIMEOUT_SECONDS = 480
+
+FFMPEG_PRESET = os.getenv("FFMPEG_PRESET", "ultrafast")
+FFMPEG_CRF = os.getenv("FFMPEG_CRF", "21")
+FFMPEG_THREADS = os.getenv("FFMPEG_THREADS", "1")
+FFMPEG_LOW_MEMORY = os.getenv("FFMPEG_LOW_MEMORY", "true").lower() == "true"
 
 
-def _build_vf(width: int, height: int, fps: float) -> str:
-    filters = []
+def _build_vf(width: int, height: int) -> str:
     if min(width, height) > 1080:
-        filters.append("scale=1080:-2" if width <= height else "scale=-2:1080")
-    else:
-        filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
-    if fps > 32:
-        filters.append("fps=30")
-    return ",".join(filters)
+        return "scale=1080:-2" if width <= height else "scale=-2:1080"
+    return "scale=trunc(iw/2)*2:trunc(ih/2)*2"
 
 
 async def _kill_process(process: asyncio.subprocess.Process):
@@ -58,19 +58,20 @@ async def transcode_for_ios(
             "ffmpeg",
             "-nostdin",
             "-y",
-            "-threads", "1",  # Cap decoder frame-pool memory before -i
+            "-threads", FFMPEG_THREADS,
             "-i", input_file,
-            "-threads", "1",
-            "-filter_threads", "1",
-            "-vf", _build_vf(width, height, fps),
+            "-threads", FFMPEG_THREADS,
+            "-filter_threads", FFMPEG_THREADS,
+            "-vf", _build_vf(width, height),
             "-c:v", "libx264",
             "-profile:v", "main",
-            "-level", "4.1",
+            "-level", "4.2",
             "-pix_fmt", "yuv420p",
-            "-preset", "ultrafast",
-            "-x264-params", "rc-lookahead=0:sync-lookahead=0:ref=1:bframes=0",
-            "-crf", "23",
+            "-preset", FFMPEG_PRESET,
         ]
+        if FFMPEG_LOW_MEMORY:
+            cmd.extend(["-x264-params", "rc-lookahead=0:sync-lookahead=0:ref=1:bframes=0"])
+        cmd.extend(["-crf", FFMPEG_CRF])
 
     cmd.extend(["-c:a", "copy"] if audio_ios_ok else ["-c:a", "aac", "-b:a", "128k"])
     cmd.extend([
